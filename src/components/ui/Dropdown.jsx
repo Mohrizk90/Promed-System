@@ -106,6 +106,9 @@ export default function Dropdown({
     setIsOpen(false)
   }
 
+  // An empty menu would open as a thin empty box, so show no button at all.
+  if (!items.some((item) => !item.divider)) return null
+
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
       <button

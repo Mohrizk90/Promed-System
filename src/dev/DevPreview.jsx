@@ -17,6 +17,8 @@ import ProjectsPage from '../components/projects/ProjectsPage'
 import ProjectDetail from '../components/projects/ProjectDetail'
 import AgentActivity from '../components/agent/AgentActivity'
 import BomsPage from '../components/boms/BomsPage'
+import Invoices from '../components/Invoices'
+import ClientTransactions from '../components/ClientTransactions'
 
 const UID = '00000000-0000-4000-8000-000000000001'
 const d = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return x.toISOString().slice(0, 10) }
@@ -147,6 +149,13 @@ const TABLES = {
   bom_lines: [{ id: 1, component_name: 'LED module', quantity: 12, unit_cost: 25 }, { id: 2, component_name: 'Control board', quantity: 1, unit_cost: 900 }, { id: 3, component_name: 'Power supply', quantity: 1, unit_cost: 300 }, { id: 4, component_name: 'Frame and paint', quantity: 1, unit_cost: 650 }, { id: 5, component_name: 'Wheels and screws', quantity: 1, unit_cost: 120 }],
   boms: [{ id: 1, name: 'BOM - Sample lamp unit', product_id: 1, notes: null, updated_at: ts(5), bom_lines: [{ id: 1, component_name: 'LED module', quantity: 12, unit_cost: 25 }, { id: 2, component_name: 'Control board', quantity: 1, unit_cost: 900 }, { id: 3, component_name: 'Power supply', quantity: 1, unit_cost: 300 }, { id: 4, component_name: 'Frame and paint', quantity: 1, unit_cost: 650 }, { id: 5, component_name: 'Wheels and screws', quantity: 1, unit_cost: 120 }] }, { id: 2, name: 'BOM - Sample trolley', product_id: 2, notes: 'Draft', updated_at: ts(900), bom_lines: [{ quantity: 1, unit_cost: 450 }] }],
   products: [{ product_id: 1, product_name: 'Sample lamp unit' }, { product_id: 2, product_name: 'Sample trolley' }],
+  // One issued, one draft and one older invoice with no number (the case that had no menu / no save button).
+  client_transactions: [
+    { transaction_id: 1, client_id: 1, product_id: 1, quantity: 1, unit_price: 600, subtotal_amount: 600, vat_rate: 14, vat_amount: 84, wht_rate: 1, wht_amount: 6, total_amount: 678, paid_amount: 0, remaining_amount: 678, transaction_date: d(0), status: 'invoice', invoice_number: null, external_invoice_number: null, payment_terms: 'none', line_items: [], clients: { client_name: 'Dar El Fouad Hospital' }, products: { product_name: 'Sample lamp unit' } },
+    { transaction_id: 2, client_id: 1, product_id: 2, quantity: 2, unit_price: 5000, subtotal_amount: 10000, vat_rate: 14, vat_amount: 1400, wht_rate: 0, wht_amount: 0, total_amount: 11400, paid_amount: 4000, remaining_amount: 7400, transaction_date: d(3), status: 'invoice', invoice_number: 'INV-00012', external_invoice_number: null, payment_terms: 'none', line_items: [], clients: { client_name: 'Dar El Fouad Hospital' }, products: { product_name: 'Sample trolley' } },
+    { transaction_id: 3, client_id: 1, product_id: 1, quantity: 1, unit_price: 2500, subtotal_amount: 2500, vat_rate: 0, vat_amount: 0, wht_rate: 0, wht_amount: 0, total_amount: 2500, paid_amount: 0, remaining_amount: 2500, transaction_date: d(5), status: 'not_started', invoice_number: null, external_invoice_number: null, payment_terms: 'none', line_items: [], clients: { client_name: 'Dar El Fouad Hospital' }, products: { product_name: 'Sample lamp unit' } },
+  ],
+  payments: [],
   agent_settings: [{ voice_replies: false, auto_save_limit: 5000 }], app_members: [{ role: 'owner' }],
   agent_conversations: [{ id: 'c-1', title: 'بنزين وتاكسي وتحصيل دار الفؤاد', updated_at: ts(2) }, { id: 'c-2', title: 'تقرير مصاريف أكتوبر', updated_at: ts(3000) }],
 }
@@ -230,6 +239,8 @@ function Shell() {
                 <Route path="/projects/:id" element={<ProjectDetail />} />
                 <Route path="/agent" element={<AgentActivity />} />
                 <Route path="/boms" element={<BomsPage />} />
+                <Route path="/invoices" element={<Invoices />} />
+                <Route path="/sales" element={<ClientTransactions />} />
                 <Route path="*" element={<div className="p-6 space-x-3"><Link to="/money">money</Link><Link to="/projects">projects</Link><Link to="/agent">agent</Link></div>} />
               </Routes>
             </div>

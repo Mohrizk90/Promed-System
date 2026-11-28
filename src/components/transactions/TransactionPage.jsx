@@ -2524,7 +2524,7 @@ function TransactionPage({ config }) {
                         {t('clientTransactions.saveAsDraft')}
                       </button>
                     )}
-                    {(!editingTransaction || isDraftInvoice(editingTransaction)) && (
+                    {(!editingTransaction || !isIssuedInvoice(editingTransaction)) && (
                       <button
                         type="submit"
                         data-save-mode="issue"
@@ -2534,7 +2534,8 @@ function TransactionPage({ config }) {
                         {submitting ? <><LoadingSpinner size="sm" /><span>{t(`${translationKey}.saving`)}</span></> : <span>{t('clientTransactions.issueAndPrint')}</span>}
                       </button>
                     )}
-                    {editingTransaction && isIssuedInvoice(editingTransaction) && (
+                    {/* Issued invoices and older ones (no number, not a draft) save in place. */}
+                    {editingTransaction && !isDraftInvoice(editingTransaction) && (
                       <button
                         type="submit"
                         data-save-mode="save"

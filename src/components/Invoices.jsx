@@ -82,7 +82,7 @@ export default function Invoices() {
   }
 
   const handleIssue = async (tx) => {
-    if (!isDraftInvoice(tx)) return
+    if (isIssuedInvoice(tx)) return
     try {
       const remaining = Number(tx.remaining_amount || 0)
       const invoiceNumber = allocateNextInvoiceNumber()
@@ -120,7 +120,8 @@ export default function Invoices() {
   }
 
   const invoiceActions = (tx) => [
-    ...(isDraftInvoice(tx)
+    // Drafts and older invoices without a number can both be issued.
+    ...(!isIssuedInvoice(tx)
       ? [{ label: t('clientTransactions.issueInvoice'), icon: FileText, onClick: () => handleIssue(tx) }]
       : []),
     ...(isIssuedInvoice(tx)
