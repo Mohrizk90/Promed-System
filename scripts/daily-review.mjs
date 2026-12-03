@@ -81,7 +81,9 @@ try {
           return { name, status: p.output?.status || p.state, error: err ? clip(err, 300) : undefined }
         })
         const files = parts.filter((p) => p.type === 'file').map((p) => p.filename || p.mediaType)
-        turns.push({ role: m.role, at: m.created_at, text: clip(text, m.role === 'user' ? 600 : 500), tools: tools.length ? tools : undefined, files: files.length ? files : undefined })
+        const error = parts.find((p) => p.type === 'data-agent-error')?.data?.code
+        if (m.role === 'assistant' && (error || !parts.length)) problem('agent', `failed turn (${error || 'empty reply, no error code saved'}) in "${clip(c.title, 60)}" at ${new Date(m.created_at).toISOString()}`)
+        turns.push({ role: m.role, at: m.created_at, text: clip(text, m.role === 'user' ? 600 : 500), tools: tools.length ? tools : undefined, files: files.length ? files : undefined, error })
       }
       out.push({ id: c.id, title: c.title, turns })
     }

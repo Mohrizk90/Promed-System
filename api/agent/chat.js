@@ -6,7 +6,7 @@ import { runAgent } from '../_lib/agent/run.js'
 import { getGoogle } from '../_lib/agent/models.js'
 import { readJsonBody, requireMember, sendError } from '../_lib/agent/http.js'
 import { extractDocumentForUser } from '../_lib/extraction/runner.js'
-import { aiErrorCode, streamErrorText } from '../_lib/agent/errors.js'
+import { aiErrorCode, streamErrorText, withErrorPart } from '../_lib/agent/errors.js'
 import { createUsageLog, supabaseSaver } from '../_lib/agent/usage.js'
 
 export const config = { maxDuration: 120 }
@@ -48,6 +48,7 @@ export default async function handler(req, res) {
       extractDocument: async (documentId) => extractDocumentForUser({ documentId, user, outputLocale: body.locale === 'ar' ? 'ar' : 'en', onUsage: usage.report }),
     })
 
+    let errorCode = null
     await pipeUIMessageStreamToResponse({
       response: res,
       stream: toUIMessageStream({
@@ -56,6 +57,7 @@ export default async function handler(req, res) {
         generateMessageId: createIdGenerator({ prefix: 'msg', size: 16 }),
         onError: (err) => {
           console.error('[agent/chat] stream error', aiErrorCode(err) || '', err?.message || err)
+          errorCode = aiErrorCode(err) || 'generic'
           return streamErrorText(err)
         },
         onEnd: async ({ messages: all }) => {
@@ -68,7 +70,7 @@ export default async function handler(req, res) {
           }
           await usage.flush()
           if (!conversationId) return
-          const rows = all.slice(-2).map((m) => ({
+          const rows = withErrorPart(all, errorCode).slice(-2).map((m) => ({
             conversation_id: conversationId, message_id: m.id, role: m.role, parts: m.parts, created_at: new Date().toISOString(),
           }))
           const { error } = await userClient.from('agent_messages').upsert(rows, { onConflict: 'conversation_id,message_id' })

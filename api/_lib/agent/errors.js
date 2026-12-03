@@ -30,3 +30,18 @@ export function aiErrorCode(err) {
 
 /** The marker the chat stream sends instead of a raw error (the UI translates it). */
 export const streamErrorText = (err) => `AGENT_ERROR:${aiErrorCode(err) || 'generic'}`
+
+/**
+ * When a turn fails, the stream error is not part of the saved message, so the stored reply is
+ * empty and nobody can tell later why. Add a small data part with the error code to the last
+ * assistant message (the UI and the model both ignore data parts; the daily review reads it).
+ */
+export function withErrorPart(messages, code) {
+  if (!code || !Array.isArray(messages) || !messages.length) return messages
+  const i = messages.length - 1
+  const last = messages[i]
+  if (last?.role !== 'assistant') return messages
+  const out = messages.slice()
+  out[i] = { ...last, parts: [...(last.parts || []), { type: 'data-agent-error', data: { code, at: new Date().toISOString() } }] }
+  return out
+}

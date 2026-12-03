@@ -141,6 +141,22 @@ describe('aiErrorCode', () => {
     expect(aiErrorCode(new Error('column "x" does not exist'))).toBe(null)
     expect(streamErrorText(new Error('weird'))).toBe('AGENT_ERROR:generic')
   })
+
+  it('keeps the error code on a failed reply so it is saved, and the model never sees it', async () => {
+    const { withErrorPart } = await import('./errors.js')
+    const { convertToModelMessages } = await import('ai')
+    const msgs = [
+      { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'record 500 for fuel' }] },
+      { id: 'a1', role: 'assistant', parts: [] },
+    ]
+    const out = withErrorPart(msgs, 'busy')
+    expect(out[1].parts).toEqual([{ type: 'data-agent-error', data: { code: 'busy', at: expect.any(String) } }])
+    expect(msgs[1].parts).toEqual([])
+    expect(withErrorPart(msgs, null)).toBe(msgs)
+    expect(withErrorPart([msgs[0]], 'busy')).toEqual([msgs[0]])
+    const model = await convertToModelMessages(out)
+    expect(JSON.stringify(model)).not.toContain('agent-error')
+  })
 })
 
 describe('AI usage log', () => {
