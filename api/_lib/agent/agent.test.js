@@ -53,11 +53,25 @@ describe('prepareUiMessages', () => {
     const out = prepareUiMessages([{ id: '1', role: 'user', parts: [{ type: 'file', mediaType: 'application/zip', filename: 'x.zip' }] }])
     expect(out[0].parts[0].type).toBe('text')
   })
-  it('keeps only the last 40 messages', () => {
-    const msgs = Array.from({ length: 55 }, (_, i) => ({ id: String(i), role: i % 2 ? 'assistant' : 'user', parts: [] }))
+  it('keeps at most the last 40 messages, starting at a user message', () => {
+    const msgs = Array.from({ length: 55 }, (_, i) => ({ id: String(i), role: i % 2 ? 'assistant' : 'user', parts: [{ type: 'text', text: 'x' }] }))
     const out = prepareUiMessages(msgs)
-    expect(out).toHaveLength(40)
-    expect(out[0].id).toBe('15')
+    expect(out).toHaveLength(39)
+    expect(out[0].id).toBe('16')
+    expect(out[0].role).toBe('user')
+  })
+  it('never starts with a cut-off tool call and drops failed (error-only) replies', () => {
+    const call = { type: 'tool-find', toolCallId: 'c1', state: 'output-available', input: {}, output: [] }
+    const failed = (id) => ({ id, role: 'assistant', parts: [{ type: 'data-agent-error', data: { code: 'generic' } }] })
+    const msgs = [
+      ...Array.from({ length: 39 }, (_, i) => ({ id: `h${i}`, role: i % 2 ? 'user' : 'assistant', parts: [call, { type: 'text', text: 'ok' }] })),
+      failed('e1'), { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'Hi' }] }, failed('e2'), { id: 'empty', role: 'assistant', parts: [] },
+      { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'again' }] },
+    ]
+    const out = prepareUiMessages(msgs)
+    expect(out[0].role).toBe('user')
+    expect(out.some((m) => ['e1', 'e2', 'empty'].includes(m.id))).toBe(false)
+    expect(out.at(-1).id).toBe('u2')
   })
 })
 

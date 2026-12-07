@@ -11,7 +11,14 @@ const MAX_HISTORY = 40
  * (older attachments become a one-line note so old signed links are never re-fetched).
  */
 export function prepareUiMessages(messages = []) {
-  const recent = messages.slice(-MAX_HISTORY)
+  // Failed turns are saved as assistant messages with only a data-agent-error part (or nothing):
+  // they carry nothing for the model, so leave them out.
+  const kept = messages.filter((m) => !(m?.role === 'assistant' && (m.parts || []).every((p) => p?.type?.startsWith('data-'))))
+  let recent = kept.slice(-MAX_HISTORY)
+  // Gemini rejects a history whose first turn is the model's (for example a tool call cut off
+  // from the question that asked for it), so the window always starts at a user message.
+  const firstUser = recent.findIndex((m) => m.role === 'user')
+  if (firstUser > 0) recent = recent.slice(firstUser)
   const lastUserIdx = recent.map((m) => m.role).lastIndexOf('user')
   return recent.map((m, i) => {
     if (!Array.isArray(m.parts)) return m
